@@ -16,7 +16,7 @@ jobs:
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
       HOMEBREW_NO_INSTALL_CLEANUP: 1
-      GH_TOKEN: ${{ github.token }}
+      HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }} # 認証なしだと API の回数の上限にかかる
     steps:
       - uses: actions/checkout@v4
       - name: Tap this checkout
