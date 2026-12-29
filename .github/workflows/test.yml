@@ -1,0 +1,43 @@
+name: Test cask
+
+# まっさらな Mac で、定義の書き方の確認と、入れる・消すを試す
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-26
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tap this checkout
+        run: |
+          brew update
+          git -C "$GITHUB_WORKSPACE" checkout -B main
+          brew tap tetsuakibaba/iroha "$GITHUB_WORKSPACE"
+          brew trust --tap tetsuakibaba/iroha
+      - name: Style and audit
+        run: |
+          # on_upgrade を 1 要素の配列にしている理由は Casks/iroha.rb
+          brew style --except-cops Cask/ArrayAlphabetization tetsuakibaba/iroha
+          brew audit --cask --online tetsuakibaba/iroha/iroha
+      - name: Install
+        run: |
+          brew install --cask tetsuakibaba/iroha/iroha
+          APP="$HOME/Library/Input Methods/iroha.app"
+          spctl --assess --type execute --verbose "$APP"
+          WANT=$(sed -n 's/^  version "\(.*\)"$/\1/p' Casks/iroha.rb)
+          test "$(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist")" = "$WANT"
+      - name: Uninstall
+        run: |
+          brew uninstall --cask tetsuakibaba/iroha/iroha
+          test ! -e "$HOME/Library/Input Methods/iroha.app"

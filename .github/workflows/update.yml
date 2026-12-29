@@ -1,0 +1,39 @@
+name: Update cask
+
+# iroha の最新の正式版に Casks/iroha.rb を合わせる。リリースの直後は手で動かす:
+#   gh workflow run update.yml -R TetsuakiBaba/homebrew-iroha
+on:
+  schedule:
+    - cron: '23 20 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write # 書き換えたあとに test.yml を動かす
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update version and sha256
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG=$(gh api repos/TetsuakiBaba/iroha/releases/latest --jq .tag_name)
+          VERSION="${TAG#v}"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::版の形が想定と違います: $TAG"; exit 1; }
+          CURRENT=$(sed -n 's/^  version "\(.*\)"$/\1/p' Casks/iroha.rb)
+          echo "今: $CURRENT / 最新: $VERSION"
+          [ "$CURRENT" = "$VERSION" ] && exit 0
+          curl -fsSL -o iroha.zip "https://github.com/TetsuakiBaba/iroha/releases/download/v$VERSION/iroha-$VERSION.zip"
+          SHA=$(sha256sum iroha.zip | cut -d' ' -f1)
+          rm iroha.zip
+          sed -i -e "s/^  version \".*\"$/  version \"$VERSION\"/" -e "s/^  sha256 \".*\"$/  sha256 \"$SHA\"/" Casks/iroha.rb
+          git diff
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "iroha $VERSION"
+          git push
+          gh workflow run test.yml
