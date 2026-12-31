@@ -1,6 +1,6 @@
 cask "iroha" do
-  version "0.22.0"
-  sha256 "0ee65a66511146670596d2bc594dace9b353076a9ce5df069db286db98ae1488"
+  version "0.22.1"
+  sha256 "40d0f109012152326b7fddd66c4b5754ea05da5a2019f0331955fa23d83ab509"
 
   url "https://github.com/TetsuakiBaba/iroha/releases/download/v#{version}/iroha-#{version}.zip"
   name "iroha"
